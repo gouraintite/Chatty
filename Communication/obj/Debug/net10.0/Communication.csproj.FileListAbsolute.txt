@@ -1,0 +1,11 @@
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\bin\Debug\net10.0\Communication.deps.json
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\bin\Debug\net10.0\Communication.dll
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\bin\Debug\net10.0\Communication.pdb
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\Communication.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\Communication.AssemblyInfoInputs.cache
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\Communication.AssemblyInfo.cs
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\Communication.csproj.CoreCompileInputs.cache
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\Communication.dll
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\refint\Communication.dll
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\Communication.pdb
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\Communication\obj\Debug\net10.0\ref\Communication.dll
