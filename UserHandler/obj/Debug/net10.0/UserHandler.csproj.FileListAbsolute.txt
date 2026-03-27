@@ -8,6 +8,7 @@ C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\C
 C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\UserHandler.AssemblyInfoInputs.cache
 C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\UserHandler.AssemblyInfo.cs
 C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\UserHandler.csproj.CoreCompileInputs.cache
+C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\UserHandler.sourcelink.json
 C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\UserHand.563A161C.Up2Date
 C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\UserHandler.dll
 C:\Users\Admin\Documents\ING 2 NEW\Semester 7B\Interface Developement & Design\Chatty\UserHandler\obj\Debug\net10.0\refint\UserHandler.dll

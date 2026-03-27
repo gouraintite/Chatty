@@ -3,10 +3,7 @@ using Communication;
 
 namespace Client
 {
-    /// <summary>
-    /// Chat client - handles connection and messaging
-    /// Separated networking logic from UI
-    /// </summary>
+    // Chat client - handles connection and messaging
     public class Client
     {
         private readonly string hostname;
@@ -67,7 +64,7 @@ namespace Client
 
             Console.Write("Password: ");
             string? password = ReadPassword();
-            Console.WriteLine(); // New line after password
+            Console.WriteLine(); 
 
             string credentials = $"{username}:{password}";
             Message authMsg = new Message(username, "Server", credentials, MessageType.Authentication);
@@ -119,10 +116,14 @@ namespace Client
             Thread.Sleep(800);
 
             Console.WriteLine("\n=== Commands ===");
-            Console.WriteLine("/msg <message>              - Send to everyone (or current recipient)");
-            Console.WriteLine("/pmsg @username <message>   - Send to specific user");
-            Console.WriteLine("/pmsg @all <message>        - Broadcast to everyone");
-            Console.WriteLine("/quit or /stop              - Exit");
+            Console.WriteLine("/msg <message>                     - Send to everyone (or current recipient)");
+            Console.WriteLine("/pmsg @username <message>          - Send a private message");
+            Console.WriteLine("/pmsg @all <message>               - Broadcast to everyone");
+            Console.WriteLine("/cmsg #chatroomname <message>      - Send to a chatroom");
+            Console.WriteLine("/create #chatroomname              - Create a chatroom (you become admin)");
+            Console.WriteLine("/invite @username #chatroomname    - Invite a user to a chatroom (admin only)");
+            Console.WriteLine("/help                              - Show full help on server");
+            Console.WriteLine("/quit or /stop                     - Exit");
             Console.WriteLine("================\n");
 
             while (isRunning)

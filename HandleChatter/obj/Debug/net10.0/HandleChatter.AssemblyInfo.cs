@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HandleChatter")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+93c3dd405c57a4672b87c9cc3a29a9b8a6bfcef3")]
 [assembly: System.Reflection.AssemblyProductAttribute("HandleChatter")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HandleChatter")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

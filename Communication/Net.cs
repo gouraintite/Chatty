@@ -3,8 +3,8 @@ using System.Text.Json;
 
 namespace Communication
 {
-    /// Network utilities for message serialization/deserialization
-    /// Uses length-prefixed framing for reliable message boundaries
+    // Network utilities for message serialization/deserialization
+    // Uses length-prefixed framing for reliable message boundaries
 
     public class Net
     {

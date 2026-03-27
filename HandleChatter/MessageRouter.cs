@@ -6,39 +6,50 @@ namespace HandleChatter
 
     public class MessageRouter : IMessageRouter
     {
-        private readonly Dictionary<string, Stream> clientStreams;
-        private readonly Dictionary<string, string> currentRecipient; // clientId -> recipient (username or "all")
-        private readonly IUserManager userManager;
-        private readonly object lockObject = new object();
-
+        private readonly Dictionary<string, Stream> _clientStreams;
+        private readonly Dictionary<string, string> _currentRecipient; // clientId -> "all", "@username", or "#roomname"
+        private readonly IUserManager _userManager;
+        private readonly IChatroomManager _chatroomManager;
+        private readonly object _lockObject = new object();
         public event MessageHandler? OnMessageToSend;
+        public event ChatroomMessageHandler? OnChatroomMessage;
+        public event UserAuthenticatedHandler? OnUserAuthenticated;
 
-        public MessageRouter(IUserManager userManager)
+        public MessageRouter(IUserManager userManager, IChatroomManager chatroomManager)
         {
-            this.userManager = userManager;
-            clientStreams = new Dictionary<string, Stream>();
-            currentRecipient = new Dictionary<string, string>();
+            _userManager = userManager;
+            _chatroomManager = chatroomManager;
+            _clientStreams = new Dictionary<string, Stream>();
+            _currentRecipient = new Dictionary<string, string>();
+
+            // Wire internal subscribers
+            OnChatroomMessage += BroadcastToChatRoomMembers;
+            OnUserAuthenticated += (clientId, username) =>
+            {
+                SendSystemMessage(clientId, $"Welcome, {username}!");
+                BroadcastToAll($"{username} has joined the chat", "SYSTEM");
+            };
         }
 
         public void RegisterClient(string clientId, Stream stream)
         {
-            lock (lockObject)
+            lock (_lockObject)
             {
-                clientStreams[clientId] = stream;
-                currentRecipient[clientId] = "all"; // Default: broadcast to all
+                _clientStreams[clientId] = stream;
+                _currentRecipient[clientId] = "all"; // Default: broadcast to all
                 Console.WriteLine($"[ROUTER] Client {clientId} registered");
             }
         }
 
         public void UnregisterClient(string clientId)
         {
-            lock (lockObject)
+            lock (_lockObject)
             {
-                if (clientStreams.ContainsKey(clientId))
+                if (_clientStreams.ContainsKey(clientId))
                 {
-                    string? username = userManager.GetUsername(clientId);
-                    clientStreams.Remove(clientId);
-                    currentRecipient.Remove(clientId);
+                    string? username = _userManager.GetUsername(clientId);
+                    _clientStreams.Remove(clientId);
+                    _currentRecipient.Remove(clientId);
 
                     if (username != null)
                     {
@@ -58,7 +69,7 @@ namespace HandleChatter
                 return;
             }
 
-            string? username = userManager.GetUsername(clientId);
+            string? username = _userManager.GetUsername(clientId);
             if (username == null)
             {
                 SendSystemMessage(clientId, "Please authenticate first");
@@ -113,8 +124,49 @@ namespace HandleChatter
                     }
                     break;
 
+                case "/cmsg":
+                    if (parts.Length >= 3)
+                    {
+                        HandleChatroomMessageCommand(clientId, parts[1], parts[2]);
+                    }
+                    else
+                    {
+                        SendSystemMessage(clientId, "Usage: /cmsg #chatroomname <message>");
+                    }
+                    break;
+
+                case "/create":
+                    if (parts.Length >= 2)
+                    {
+                        HandleCreateChatroomCommand(clientId, parts[1]);
+                    }
+                    else
+                    {
+                        SendSystemMessage(clientId, "Usage: /create #chatroomname");
+                    }
+                    break;
+
+                case "/invite":
+                    if (parts.Length >= 3)
+                    {
+                        HandleInviteCommand(clientId, parts[1], parts[2]);
+                    }
+                    else
+                    {
+                        SendSystemMessage(clientId, "Usage: /invite @username #chatroomname");
+                    }
+                    break;
+
+                case "/help":
+                    SendHelpMenu(clientId);
+                    break;
+
+                case "/close":
+                    SendSystemMessage(clientId, "Help menu closed. Type /help anytime.");
+                    break;
+
                 default:
-                    SendSystemMessage(clientId, $"Unknown command: {command}. Use /msg or /pmsg");
+                    SendSystemMessage(clientId, $"Unknown command: {command}. Type /help for the list of commands.");
                     break;
             }
         }
@@ -131,12 +183,10 @@ namespace HandleChatter
             string username = parts[0];
             string password = parts[1];
 
-            if (userManager.AuthenticateUser(username, password))
+            if (_userManager.AuthenticateUser(username, password))
             {
-                userManager.RegisterUser(clientId, username);
-                SendSystemMessage(clientId, $"Welcome, {username}!");
-                BroadcastToAll($"{username} has joined the chat", "SYSTEM");
-                Console.WriteLine($"[ROUTER] {username} authenticated successfully");
+                _userManager.RegisterUser(clientId, username);
+                OnUserAuthenticated?.Invoke(clientId, username);
             }
             else
             {
@@ -146,10 +196,22 @@ namespace HandleChatter
 
         private void HandleMessageCommand(string clientId, string content)
         {
-            string recipient = currentRecipient.GetValueOrDefault(clientId, "all");
-            string? senderUsername = userManager.GetUsername(clientId);
+            string recipient = _currentRecipient.GetValueOrDefault(clientId, "all");
+            string? senderUsername = _userManager.GetUsername(clientId);
 
-            if (recipient == "all")
+            if (recipient.StartsWith('#'))
+            {
+                string roomName = recipient[1..];
+                var members = _chatroomManager.GetUsersInChatroom(roomName);
+                if (!members.Contains(senderUsername!))
+                {
+                    SendSystemMessage(clientId, $"You are no longer a member of '{roomName}'. Switching back to broadcast.");
+                    _currentRecipient[clientId] = "all";
+                    return;
+                }
+                OnChatroomMessage?.Invoke(roomName, new Message(senderUsername!, roomName, content, MessageType.Broadcast) { Chatroom = roomName });
+            }
+            else if (recipient == "all")
             {
                 BroadcastToAll(content, senderUsername!);
             }
@@ -161,31 +223,108 @@ namespace HandleChatter
 
         private void HandlePrivateMessageCommand(string clientId, string recipient, string content)
         {
-            string? senderUsername = userManager.GetUsername(clientId);
+            string? senderUsername = _userManager.GetUsername(clientId);
 
-            if (recipient.StartsWith("@"))
-            {
-                recipient = recipient.Substring(1);
-            }
+            if (recipient.StartsWith('@'))
+                recipient = recipient[1..];
 
             if (recipient.Equals("all", StringComparison.OrdinalIgnoreCase))
             {
-                currentRecipient[clientId] = "all";
+                _currentRecipient[clientId] = "all";
                 BroadcastToAll(content, senderUsername!);
             }
             else
             {
-                currentRecipient[clientId] = recipient;
+                _currentRecipient[clientId] = recipient;
                 SendPrivateMessage(clientId, recipient, content);
             }
         }
 
+        private void HandleChatroomMessageCommand(string clientId, string roomTarget, string content)
+        {
+            string? senderUsername = _userManager.GetUsername(clientId);
+            string roomName = roomTarget.StartsWith('#') ? roomTarget[1..] : roomTarget;
+
+            var members = _chatroomManager.GetUsersInChatroom(roomName);
+            if (members.Count == 0)
+            {
+                SendSystemMessage(clientId, $"Chatroom '{roomName}' does not exist.");
+                return;
+            }
+            if (!members.Contains(senderUsername!))
+            {
+                SendSystemMessage(clientId, $"You are not a member of '{roomName}'.");
+                return;
+            }
+
+            _currentRecipient[clientId] = $"#{roomName}";
+            OnChatroomMessage?.Invoke(roomName, new Message(senderUsername!, roomName, content, MessageType.Broadcast) { Chatroom = roomName });
+        }
+
+        private void HandleCreateChatroomCommand(string clientId, string roomTarget)
+        {
+            string? adminUsername = _userManager.GetUsername(clientId);
+            string roomName = roomTarget.StartsWith('#') ? roomTarget[1..] : roomTarget;
+
+            bool created = _chatroomManager.CreateChatroom(roomName, adminUsername!);
+            if (created)
+                SendSystemMessage(clientId, $"Chatroom '{roomName}' created. You are the admin. Use /invite @username #{roomName} to add members.");
+            else
+                SendSystemMessage(clientId, $"Chatroom '{roomName}' already exists.");
+        }
+
+        private void HandleInviteCommand(string clientId, string targetUser, string roomTarget)
+        {
+            string? adminUsername = _userManager.GetUsername(clientId);
+            string username = targetUser.StartsWith('@') ? targetUser[1..] : targetUser;
+            string roomName = roomTarget.StartsWith('#') ? roomTarget[1..] : roomTarget;
+
+            string? targetClientId = _userManager.GetClientId(username);
+            if (targetClientId == null)
+            {
+                SendSystemMessage(clientId, $"User '{username}' not found or offline.");
+                return;
+            }
+
+            bool success = _chatroomManager.InviteUser(roomName, adminUsername!, username);
+            if (success)
+            {
+                SendSystemMessage(clientId, $"'{username}' has been invited to '{roomName}'.");
+                SendSystemMessage(targetClientId, $"You have been invited to chatroom '{roomName}' by {adminUsername}. Use /cmsg #{roomName} <message> to chat.");
+            }
+            else
+            {
+                SendSystemMessage(clientId, $"Could not invite '{username}' to '{roomName}'. You may not be the admin, the room may not exist, or the user is already a member.");
+            }
+        }
+
+        private void SendHelpMenu(string clientId)
+        {
+            string helpText =
+                "\n=== Chatty Help Menu ===\n" +
+                "\n  MESSAGING\n" +
+                "  /msg <message>                       Send to everyone (or current recipient)\n" +
+                "  /pmsg @username <message>            Send a private message — sets current recipient\n" +
+                "  /pmsg @all <message>                 Broadcast to everyone — resets current recipient\n" +
+                "  /cmsg #chatroomname <message>        Send to a chatroom — sets current recipient\n" +
+                "\n  CHATROOMS\n" +
+                "  /create #chatroomname                Create a new chatroom (you become the admin)\n" +
+                "  /invite @username #chatroomname      Invite a user to a chatroom  [admin only]\n" +
+                "\n  GENERAL\n" +
+                "  /help                                Show this help menu\n" +
+                "  /close                               Close this help menu\n" +
+                "  /quit  or  /stop                     Disconnect from the server\n" +
+                "========================\n";
+
+            SendSystemMessage(clientId, helpText);
+        }
+
         private void SendPrivateMessage(string senderId, string recipientUsername, string content)
         {
-            string? senderUsername = userManager.GetUsername(senderId);
-            string? recipientClientId = userManager.GetClientId(recipientUsername);
+            string? senderUsername = _userManager.GetUsername(senderId);
+            string? recipientClientId = _userManager.GetClientId(recipientUsername);
 
-            if (recipientClientId != null && clientStreams.ContainsKey(recipientClientId))
+            if (recipientClientId != null && _clientStreams.ContainsKey(recipientClientId))
             {
                 Message privateMsg = new Message(senderUsername!, recipientUsername, content, MessageType.Private);
                 SendMessageToClient(recipientClientId, privateMsg);
@@ -205,11 +344,11 @@ namespace HandleChatter
         {
             Message broadcastMsg = new Message(sender, "All", content, MessageType.Broadcast);
 
-            lock (lockObject)
+            lock (_lockObject)
             {
-                foreach (var clientId in clientStreams.Keys)
+                foreach (var clientId in _clientStreams.Keys)
                 {
-                    if (userManager.GetUsername(clientId) != null)
+                    if (_userManager.GetUsername(clientId) != null)
                     {
                         SendMessageToClient(clientId, broadcastMsg);
                     }
@@ -218,17 +357,32 @@ namespace HandleChatter
 
             Console.WriteLine($"[ROUTER] Broadcast from {sender}: {content}");
         }
+ 
+        private void BroadcastToChatRoomMembers(string roomName, Message message)
+        {
+            var roomUsernames = _chatroomManager.GetUsersInChatroom(roomName);
+
+            lock (_lockObject)
+            {
+                foreach (var username in roomUsernames)
+                {
+                    string? clientId = _userManager.GetClientId(username);
+                    if (clientId != null && _clientStreams.ContainsKey(clientId))
+                        SendMessageToClient(clientId, message);
+                }
+            }
+        }
 
         private void HandleQuitCommand(string clientId)
         {
-            string? username = userManager.GetUsername(clientId);
+            string? username = _userManager.GetUsername(clientId);
             SendSystemMessage(clientId, "Goodbye!");
             Console.WriteLine($"[ROUTER] {username} requested to quit");
         }
 
         private void SendMessageToClient(string clientId, Message message)
         {
-            if (clientStreams.TryGetValue(clientId, out Stream? stream))
+            if (_clientStreams.TryGetValue(clientId, out Stream? stream))
             {
                 try
                 {

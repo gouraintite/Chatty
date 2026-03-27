@@ -1,8 +1,5 @@
 namespace Communication
 {
-    /// <summary>
-    /// Message types for routing
-    /// </summary>
     public enum MessageType
     {
         Broadcast,      // Message to all users in chatroom
@@ -36,7 +33,7 @@ namespace Communication
                 MessageType.Private => $"[{Timestamp:HH:mm:ss}] [PM] {Sender} -> {Recipient}: {Content}",
                 MessageType.System => $"[{Timestamp:HH:mm:ss}] [SYSTEM]: {Content}",
                 MessageType.Authentication => $"[AUTH] {Sender}: {Content}",
-                _ => $"[{Timestamp:HH:mm:ss}] {Sender}: {Content}"
+                _ => $"[{Timestamp:HH:mm:ss} - {Chatroom ?? ""}] {Sender}: {Content}"
             };
         }
     }

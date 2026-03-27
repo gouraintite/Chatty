@@ -1,0 +1,40 @@
+{
+  "chatrooms": [
+    {
+      "id": 1,
+      "name": "General",
+      "description": "General discussion room",
+      "owner": "alice"
+    },
+    {
+      "id": 2,
+      "name": "Gaming",
+      "description": "Room for gaming discussions",
+      "owner": "bob"
+    },
+    {
+      "id": 3,
+      "name": "Technology",
+      "description": "Tech and programming topics",
+      "owner": "charlie"
+    },
+    {
+      "id": 4,
+      "name": "Music",
+      "description": "Music and entertainment",
+      "owner": "karl"
+    },
+    {
+      "id": 5,
+      "name": "Sports",
+      "description": "Sports and fitness discussions",
+      "owner": "diana"
+    },
+    {
+      "id": 6,
+      "name": "Art & Design",
+      "description": "Creative and design projects",
+      "owner": "evan"
+    }
+  ]
+}

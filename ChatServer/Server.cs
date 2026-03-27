@@ -4,10 +4,8 @@ using Communication;
 
 namespace ChatServer
 {
-    /// <summary>
-    /// TCP Server - handles network connections only
-    /// Delegates message processing to middleware layer (HandleChatter)
-    /// </summary>
+    // TCP Server - handles network connections only
+    // Delegates message processing to middleware layer (HandleChatter)
     public class Server
     {
         private readonly int port;
@@ -15,12 +13,14 @@ namespace ChatServer
         private bool isRunning;
         private readonly IMessageRouter messageRouter;
         private readonly IUserManager userManager;
+        private readonly IChatroomManager chatroomManager;
 
-        public Server(int port, IMessageRouter messageRouter, IUserManager userManager)
+        public Server(int port, IMessageRouter messageRouter, IUserManager userManager, IChatroomManager chatroomManager)
         {
             this.port = port;
             this.messageRouter = messageRouter;
             this.userManager = userManager;
+            this.chatroomManager = chatroomManager;
             isRunning = false;
         }
 
